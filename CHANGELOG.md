@@ -4,6 +4,9 @@ All notable changes are recorded here. Format based on [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Changed
+- CI can be started by hand (`workflow_dispatch`), for example to check `main` after a push.
+
 ## [1.0.0] - 2026-12-15
 
 First release in this repository. Development up to here (v0.1.0 to v0.10.0) happened in a private repository; this release contains its final state without the history.

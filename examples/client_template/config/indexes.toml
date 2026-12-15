@@ -1,0 +1,7 @@
+# Index profiles of this client (RAG_INDEXES_FILE). The table name is what --version takes.
+# Keys: collection (required), chunking, sources, documents_dir, prompt, description.
+
+[indexes.main]
+description = "Northwind support documents"
+collection = "northwind_main"
+chunking = "markdown_headings"

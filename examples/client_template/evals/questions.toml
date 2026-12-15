@@ -1,0 +1,22 @@
+# Saved questions for this client (RAG_EVAL_SET). Run: uv run python -m local_rag eval --version main
+name = "Northwind support (template sample)"
+
+[[questions]]
+id = "N1"
+kind = "answerable"
+question = "How long do customers have to request a refund?"
+evidence = ["within 30 days of delivery"]
+must_include = [["30 days", "thirty days"]]
+
+[[questions]]
+id = "N2"
+kind = "answerable"
+question = "What is the shipping fee for international orders?"
+evidence = ["International | EUR 14.90"]
+must_include = [["14.90"]]
+
+[[questions]]
+id = "N3"
+kind = "unsupported"
+question = "Does Northwind offer gift wrapping?"
+k = [1, 3]

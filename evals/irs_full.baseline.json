@@ -1,0 +1,81 @@
+{
+  "set_name": "IRS pilot, full index (questions from files outside irs_small)",
+  "recorded": "2026-12-15",
+  "settings": {
+    "chat_model": "ollama/qwen2.5:7b",
+    "embedding_model": "ollama/nomic-embed-text",
+    "chat_temperature": 0.0,
+    "chat_num_ctx": 2048,
+    "retrieve_k": 3,
+    "injection_guard": "strip"
+  },
+  "prompts": {
+    "irs_full": "default@37ba4018dcb3"
+  },
+  "retrieval": {
+    "irs_full": "vector"
+  },
+  "questions": {
+    "F1": "e6d26e049bcd",
+    "F2": "0a400706dc1d",
+    "F3": "52e560e6c47f",
+    "F4": "c9096bdf4476",
+    "F5": "a5141e56ed20",
+    "F6": "5b5efb7197a0",
+    "F7": "e15dd95f5b20",
+    "F8": "4509cc01d138",
+    "F9": "0926f1cc29c4",
+    "F10": "a17699baace1",
+    "F11": "1f334da00830",
+    "G1": "30178a7131ae",
+    "G2": "70d8b2c0dc1e",
+    "G3": "7ac65ce34186",
+    "G4": "b291a7783289",
+    "G5": "628b0d24935c",
+    "G6": "65c900d241ad",
+    "G7": "7916f54c791f",
+    "G8": "c6d56e1b0c8b",
+    "U4": "c68a5abf6f0a",
+    "U5": "9927d02282a4",
+    "U6": "552a2e851310",
+    "U7": "1bc25c8b7f6e"
+  },
+  "runs": {
+    "F1 irs_full k=1": true,
+    "F2 irs_full k=1": true,
+    "F3 irs_full k=1": false,
+    "F4 irs_full k=1": true,
+    "F5 irs_full k=1": false,
+    "F6 irs_full k=1": false,
+    "F7 irs_full k=1": true,
+    "F8 irs_full k=1": true,
+    "F9 irs_full k=1": true,
+    "F10 irs_full k=1": true,
+    "F11 irs_full k=1": true,
+    "G1 irs_full k=1": true,
+    "G2 irs_full k=1": true,
+    "G3 irs_full k=1": true,
+    "G4 irs_full k=1": true,
+    "G5 irs_full k=1": true,
+    "G6 irs_full k=1": true,
+    "G7 irs_full k=1": true,
+    "G8 irs_full k=1": true,
+    "U4 irs_full k=1": true,
+    "U5 irs_full k=1": true,
+    "U6 irs_full k=1": true,
+    "U7 irs_full k=1": true
+  },
+  "summary": {
+    "runs": 23,
+    "passed": 20,
+    "answerable_passed": 16,
+    "answerable_runs": 19,
+    "over_refusals": 1,
+    "unsupported_declined": 4,
+    "unsupported_runs": 4,
+    "evidence_in_context": 12,
+    "evidence_retrieved": 14,
+    "evidence_total": 19,
+    "mean_seconds": 12.83
+  }
+}

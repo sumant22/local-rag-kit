@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # gitleaks scans the branch's commits
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked --extra api  # the API tests need FastAPI
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Format check (ruff)
+        run: uv run ruff format --check .
+
+      - name: Unit tests (no Ollama needed)
+        run: uv run pytest
+
+      - name: Secret scan (gitleaks)
+        run: uv run pre-commit run gitleaks --all-files
+
+      # Guard rail: a change must not pass by weakening its checks. Edited, renamed,
+      # or deleted tests and eval files (question sets, baselines) are flagged for the
+      # reviewer; new files are not. The PR description must say why they changed.
+      - name: Flag changes to existing tests and evals
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=$(git diff --name-status --diff-filter=DMR "$BASE_SHA"...HEAD -- \
+            tests evals examples/client_template/tests examples/client_template/evals)
+          if [ -z "$changed" ]; then
+            echo "No existing tests or eval files changed."
+            exit 0
+          fi
+          echo "### Existing tests or eval files changed: review them" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "$changed" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "$changed" | while IFS=$'\t' read -r status path rest; do
+            echo "::warning file=${rest:-$path},title=Guard rail::$status $path - an existing test or eval file changed; the PR must explain why"
+          done
+
+  # Docker install: the image builds, starts, and serves without Ollama (/health and
+  # the demo page need no model), and the compose file is valid.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate compose file
+        run: docker compose -f deploy/compose.yaml config --quiet
+
+      - name: Build image
+        run: docker build -f deploy/Dockerfile -t local-rag:ci .
+
+      - name: Configuration resolves inside the image
+        run: docker run --rm local-rag:ci local-rag config show
+
+      - name: Serves /health and the demo page
+        run: |
+          docker run -d --name rag -p 127.0.0.1:8000:8000 local-rag:ci
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:8000/health | grep -q '"status":"ok"'
+          curl -sf http://127.0.0.1:8000/ | grep -q 'Ask your documents'
+          docker logs rag

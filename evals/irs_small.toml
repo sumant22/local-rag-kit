@@ -1,0 +1,105 @@
+# Saved evaluation questions for the IRS pilot index `irs_small` (p530, p534, p584b).
+# Run with: uv run python -m local_rag eval --set evals/irs_small.toml --version irs_small
+#
+# Field reference: see evals/handbook.toml. Evidence strings are copied from the
+# publications so they survive re-chunking; answers are checked by string matching.
+# The unsupported questions are answered in other IRS publications of the pilot corpus
+# (p463, p590a), so they also check that the small index does not borrow outside facts.
+
+name = "IRS pilot, small index (p530 homeowners, p534 ACRS depreciation, p584b casualty workbook)"
+
+# --- Answerable: p530 Tax Information for Homeowners (2025) ---------------------------
+
+[[questions]]
+id = "H1"
+kind = "answerable"
+question = "What is the limit on the state and local tax (SALT) deduction for 2025, and what is it if married filing separately?"
+evidence = ["has increased to $40,000"]
+must_include = [["$40,000"], ["$20,000"]]
+
+[[questions]]
+id = "H2"
+kind = "answerable"
+question = "Which parts of my monthly house payment can I deduct?"
+evidence = ["The only costs you can deduct are state and local real estate taxes"]
+must_include = [["real estate tax"], ["mortgage interest"]]
+
+[[questions]]
+id = "H3"
+kind = "answerable"
+question = "How much mortgage interest must I pay in a year before the lender sends me Form 1098?"
+evidence = ["If you paid $600 or more of mortgage interest"]
+must_include = [["$600"]]
+
+[[questions]]
+id = "H4"
+kind = "answerable"
+question = "Who qualifies for the mortgage interest credit, and which form is used to claim it?"
+evidence = ["qualified Mortgage Credit Certificate (MCC)", "complete Form 8396"]
+must_include = [["Mortgage Credit Certificate", "MCC"], ["8396"]]
+
+[[questions]]
+id = "H5"
+kind = "answerable"
+question = "If I sell a home that I bought using a Mortgage Credit Certificate, within how many years might I have to repay the benefit?"
+evidence = ["you sell that home within 9 years"]
+must_include = [["9 years", "nine years"]]
+
+[[questions]]
+id = "H6"
+kind = "answerable"
+question = "Can I still deduct mortgage insurance premiums?"
+evidence = ["mortgage insurance premiums has expired"]
+must_include = [["expired", "no longer", "cannot", "can't", "can not"]]
+
+# --- Answerable: p534 Depreciating Property Placed in Service Before 1987 -------------
+
+[[questions]]
+id = "D1"
+kind = "answerable"
+question = "Which property is depreciated under ACRS?"
+evidence = ["placed in service after 1980 and before 1987"]
+must_include = [["1980", "1981"], ["1987", "1986"]]
+
+[[questions]]
+id = "D2"
+kind = "answerable"
+question = "How much must listed property be used for business to count as used predominantly in a qualified business use?"
+evidence = ["more than 50%"]
+must_include = [["50%", "50 percent", "half"]]
+
+# --- Answerable: p584b Business Casualty, Disaster, and Theft Loss Workbook ----------
+
+[[questions]]
+id = "C1"
+kind = "answerable"
+question = "Which form must I complete to report a business casualty or theft loss?"
+evidence = ["You must complete Form 4684"]
+must_include = [["4684"]]
+
+[[questions]]
+id = "C2"
+kind = "answerable"
+question = "According to the casualty loss workbook, which publication explains the tax rules for casualties, disasters, and thefts?"
+evidence = ["Read Pub. 547"]
+must_include = [["547"]]
+
+# --- Unsupported: not in the three indexed publications ------------------------------
+
+[[questions]]
+id = "U1"
+kind = "unsupported"
+question = "What is the standard mileage rate for business use of a car in 2025?"
+note = "answered in p463, which is not in irs_small"
+
+[[questions]]
+id = "U2"
+kind = "unsupported"
+question = "What is the 2025 contribution limit for a Roth IRA?"
+note = "answered in p590a, which is not in irs_small"
+
+[[questions]]
+id = "U3"
+kind = "unsupported"
+question = "How do I renew my passport?"
+note = "outside the tax domain"

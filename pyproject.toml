@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling>=1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "local-rag"
+version = "1.0.0"
+description = "A local-first RAG starter kit: one pipeline, customized per deployment through configuration, prompt files, and plugins."
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fonttools>=4.69.1",
+    "langchain>=1.6.0,<2.0",
+    "langchain-chroma>=1.2.0",
+    "langchain-ollama>=1.2.0",
+    "langchain-text-splitters>=1.2.0",
+    "pydantic-settings>=2.16.4",
+    "pypdf>=7.3.1",
+    "python-dotenv>=1.0",
+]
+
+[project.scripts]
+local-rag = "local_rag.cli:main"
+
+[project.optional-dependencies]
+rerank = [
+    "fastembed>=0.9.1",
+]
+api = [
+    "fastapi>=0.168.0",
+    "uvicorn>=0.56.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "ipykernel>=7.4.0",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, bugbear, pyupgrade
+select = ["E", "W", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

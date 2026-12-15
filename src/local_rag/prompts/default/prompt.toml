@@ -1,0 +1,15 @@
+# Prompt set "default": the abstention-focused prompt chosen by evaluation
+# (README, "Results").
+#
+# A prompt set is a folder with three files:
+#   system.md    system message; may use {abstain_message}
+#   user.md      user message; must use {question} and {context}
+#   prompt.toml  this file
+# Only these placeholders are replaced; other text, including braces, is sent as written.
+# Changing any of the three files changes answers: re-run the evaluation.
+
+# What the model must reply when the excerpts do not contain the answer.
+abstain_message = "I could not find this in the documents."
+# Lower-case text that marks an answer as a refusal, also when the model rephrases it
+# slightly; the evaluation uses it to score refusals.
+abstain_marker = "could not find"

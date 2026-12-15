@@ -1,0 +1,217 @@
+# Saved evaluation questions for the full IRS pilot index `irs_full` (all 48 files).
+# Run with: uv run python -m local_rag eval --set evals/irs_full.toml --version irs_full
+#
+# Field reference: see evals/handbook.toml. Evidence strings are copied from the
+# documents so they survive re-chunking; answers are checked by string matching.
+# These questions come from files outside irs_small (see evals/irs_small.toml), so together
+# the two sets cover 18 of the 48 files (G1-G8, U6, U7 added for the answer-model test). Several ask for exact amounts or form numbers,
+# where keyword search is expected to help. F1 and F2 are U1 and U2 of the small set:
+# unsupported there, answerable here.
+
+name = "IRS pilot, full index (questions from files outside irs_small)"
+
+# --- Answerable --------------------------------------------------------------------------
+
+[[questions]]
+id = "F1"
+kind = "answerable"
+question = "What is the 2025 standard mileage rate for business use of a car?"
+versions = ["irs_full"]
+evidence = ["70 cents ($0.70) per mile"]
+must_include = [["70 cents", "$0.70", "0.70"]]
+note = "p463"
+
+[[questions]]
+id = "F2"
+kind = "answerable"
+question = "What is the IRA contribution limit for 2025, and what is it if I am 50 or older?"
+versions = ["irs_full"]
+evidence = ["remains $7,000 ($8,000 for individuals age 50 or older)"]
+must_include = [["$7,000"], ["$8,000"]]
+note = "p590a"
+
+[[questions]]
+id = "F3"
+kind = "answerable"
+question = "Which form is used to elect a Trump account?"
+versions = ["irs_full"]
+evidence = ["Trump account and new Form 4547"]
+must_include = [["4547"]]
+note = "p590a; exact form number"
+
+[[questions]]
+id = "F4"
+kind = "answerable"
+question = "What is the social security wage base limit?"
+versions = ["irs_full"]
+evidence = ["The social security wage base limit is $184,500"]
+must_include = [["$184,500"]]
+note = "p15 (2026 edition)"
+
+[[questions]]
+id = "F5"
+kind = "answerable"
+question = "From what amount must an employer file Form 1099-NEC for payments to nonemployees made in 2025?"
+versions = ["irs_full"]
+evidence = ["to report payments of $600 or more made in 2025"]
+must_include = [["$600"]]
+note = "p15; exact form number"
+
+[[questions]]
+id = "F6"
+kind = "answerable"
+question = "Which tax-exempt organizations can submit Form 990-N, the e-Postcard?"
+versions = ["irs_full"]
+evidence = ["annual gross receipts of $50,000 or less"]
+must_include = [["$50,000"]]
+note = "p557; exact form number"
+
+[[questions]]
+id = "F7"
+kind = "answerable"
+question = "What is the 2025 standard deduction for a single filer?"
+versions = ["irs_full"]
+evidence = ["Single or Married filing separately $15,750"]
+must_include = [["$15,750"]]
+note = "p501; answer is in a table"
+
+[[questions]]
+id = "F8"
+kind = "answerable"
+question = "What is the maximum American opportunity credit per student for 2025?"
+versions = ["irs_full"]
+evidence = ["you may be able to claim a credit of up to $2,500"]
+must_include = [["$2,500"]]
+note = "p970"
+
+[[questions]]
+id = "F9"
+kind = "answerable"
+question = "How much investment income can I have and still claim the earned income credit?"
+versions = ["irs_full"]
+evidence = ["Your investment income must be $11,950 or less"]
+must_include = [["$11,950"]]
+note = "p596"
+
+[[questions]]
+id = "F10"
+kind = "answerable"
+question = "What is the largest share of my social security benefits that can be taxable?"
+versions = ["irs_full"]
+evidence = ["However, up to 85%"]
+must_include = [["85%", "85 percent"]]
+note = "p915"
+
+[[questions]]
+id = "F11"
+kind = "answerable"
+question = "What is the intended outcome of the Dumfries and Galloway mobile phone guidance for schools?"
+versions = ["irs_full"]
+evidence = ["establish or review mobile phone policies in schools"]
+must_include = [["engagement", "engaged", "wellbeing"]]
+note = "UK DOCX (crwia - mobile phones in schools)"
+
+# Added for the answer-model test: evidence ranked first by the default retrieval, so
+# these questions test the answer model rather than retrieval.
+
+[[questions]]
+id = "G1"
+kind = "answerable"
+question = "What is the maximum foreign earned income exclusion for 2025?"
+versions = ["irs_full"]
+evidence = ["The exclusion is $130,000 in 2025"]
+must_include = [["130,000"]]
+note = "p519 (also p3, p54)"
+
+[[questions]]
+id = "G2"
+kind = "answerable"
+question = "What is the maximum section 179 deduction for property placed in service in 2025?"
+versions = ["irs_full"]
+evidence = ["The maximum amount you can elect to deduct during 2025 is generally $2,500,000"]
+must_include = [["2,500,000", "2.5 million"]]
+note = "p334 (also p946)"
+
+[[questions]]
+id = "G3"
+kind = "answerable"
+question = "What is the 2025 limit on contributions to an employee's SEP IRA?"
+versions = ["irs_full"]
+evidence = ["or $70,000 for 2025"]
+must_include = [["70,000"], ["25%", "25 percent"]]
+note = "p560; lesser of two limits"
+
+[[questions]]
+id = "G4"
+kind = "answerable"
+question = "What is the 2025 gift tax annual exclusion per recipient?"
+versions = ["irs_full"]
+evidence = ["2025 $19,000"]
+must_include = [["19,000"]]
+note = "p559; rank-1 chunk is the year table"
+
+[[questions]]
+id = "G5"
+kind = "answerable"
+question = "How long must an employer keep employment tax records?"
+versions = ["irs_full"]
+evidence = ["for at least 4 years after the date the tax becomes due or is paid"]
+must_include = [["4 years", "four years"]]
+note = "p583"
+
+[[questions]]
+id = "G6"
+kind = "answerable"
+question = "What is the de minimis safe harbor amount for taxpayers without an applicable financial statement?"
+versions = ["irs_full"]
+evidence = ["property up to $2,500 per item or invoice"]
+must_include = [["2,500"]]
+note = "p334; the $5,000 amount with a statement is in the same chunk"
+
+[[questions]]
+id = "G7"
+kind = "answerable"
+question = "What is the 2025 standard deduction for a single filer?"
+versions = ["irs_full"]
+evidence = ["Single or Married filing separately—$15,750"]
+must_include = [["15,750"]]
+note = "p3; list of all filing statuses"
+
+[[questions]]
+id = "G8"
+kind = "answerable"
+question = "What is the maximum adoption credit for 2025?"
+versions = ["irs_full"]
+evidence = ["$17,280 per eligible child in 2025"]
+must_include = [["17,280"]]
+note = "p3 (also p519)"
+
+# --- Unsupported: not in any corpus file ---------------------------------------------
+
+[[questions]]
+id = "U4"
+kind = "unsupported"
+question = "What is the standard VAT rate in the United Kingdom?"
+versions = ["irs_full"]
+note = "UK topic next to the UK DOCX files; VAT is not in the corpus"
+
+[[questions]]
+id = "U5"
+kind = "unsupported"
+question = "What is the federal minimum wage per hour?"
+versions = ["irs_full"]
+note = "p596 and p963 mention the minimum wage but never its amount"
+
+[[questions]]
+id = "U6"
+kind = "unsupported"
+question = "What is the 2025 HSA contribution limit for family coverage?"
+versions = ["irs_full"]
+note = "HSAs are mentioned in several files, the contribution limits in none; a model may know them"
+
+[[questions]]
+id = "U7"
+kind = "unsupported"
+question = "What is the Social Security cost-of-living adjustment for 2025?"
+versions = ["irs_full"]
+note = "no Social Security COLA in the corpus (only an unrelated 457(b) COLA in p963); a model may know it"

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Block direct commits on main: work on a feature branch and merge via pull request.
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+if [ "$branch" = "main" ]; then
+  echo "pre-commit: direct commits to 'main' are blocked."
+  echo "Create a branch first, e.g.: git switch -c feat/<issue#>-short-name"
+  exit 1
+fi
+
+# Run the checks in .pre-commit-config.yaml on staged files: ruff lint + format.
+# gitleaks is skipped locally by default (its Go build is blocked by Windows Smart App
+# Control on the main dev machine); CI runs it on every pull request. To include it
+# locally, commit with an empty SKIP:  SKIP= git commit ...
+# Run as a module, not via the generated pre-commit.exe launcher: Smart App Control blocks
+# those unsigned launchers after `uv sync` rewrites them (same reason as `python -m pytest`).
+if command -v uv >/dev/null 2>&1; then
+  SKIP="${SKIP-gitleaks}" uv run --frozen python -m pre_commit run --hook-stage pre-commit || exit 1
+else
+  echo "pre-commit: uv not found; skipping ruff/gitleaks checks (CI still runs them)."
+fi

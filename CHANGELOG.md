@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes are recorded here. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/). While the public API (`local_rag`) and the `RAG_` settings stay compatible, new features bump MINOR and fixes bump PATCH.
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-15
+
+First release in this repository. Development up to here (v0.1.0 to v0.10.0) happened in a private repository; this release contains its final state without the history.
+
+### Added
+- One pipeline for local documents: Markdown, text-based PDF, and Word (`.docx`) loading, also in subfolders; PDF running header and footer removal; three chunking strategies (`fixed`, `markdown_headings`, `sections`); embeddings and answers through Ollama; Chroma as the vector store.
+- Incremental indexing by content hash, batched embedding with progress, per-file errors that do not stop a run, and optional per-file metadata (`_metadata.toml`) with `--filter` search.
+- Index profiles in `config/indexes.toml`, prompt sets as folders of text files, and every tunable as a `RAG_` setting (`.env.example`); `config show` prints what is active.
+- Retrieval methods `vector` (default), `keyword` (BM25), and `hybrid`, plus an optional local reranker (extra `rerank`).
+- Answers with numbered citations (source, page, section) and a fixed refusal message when the documents do not contain the answer.
+- Evaluation: question sets with required facts and unsupported questions, a retrieval-only mode, and a baseline gate (`eval --baseline`) that fails on regressions and on any change to prompt, models, or questions. Sets for the sample handbook, prompt injection, and an IRS publications pilot.
+- Extension without forking: `register_loader`, `register_chunker`, and `register_retriever`; client plugins (`RAG_PLUGINS`); contract checks (`check_loader`, `check_chunker`); a client repository template in `examples/client_template`.
+- HTTP API (extra `api`): `/health`, `/indexes`, `/ask`, `/feedback`, and a demo page; API keys mapped to roles whose metadata filters limit what each key can search (`config/access.toml`).
+- Query log (JSON lines; metadata only by default) with feedback ratings.
+- Prompt-injection defences: a hardened default prompt and a pattern guard without a model (`RAG_INJECTION_GUARD`, default `strip`).
+- Docker install (`deploy/compose.yaml`): the API and Ollama in containers.
+- Recipes in `docs/guides`, rules for contributors and AI assistants in `AGENTS.md`, and a walkthrough notebook.

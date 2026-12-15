@@ -1,0 +1,76 @@
+# local-rag with Ollama, one command. From the repository root:
+#
+#   docker compose -f deploy/compose.yaml up -d --build                         # start (first run downloads models, ~5 GB)
+#   docker compose -f deploy/compose.yaml run --rm app local-rag index --version v2   # index the documents
+#   open http://127.0.0.1:8000                                                  # demo page; API docs at /docs
+#
+# Optional settings go in deploy/.env (git-ignored), read by compose for the ${...} values below:
+#   DOCUMENTS_DIR      host folder with the documents (default: ../data/documents, the samples)
+#   OLLAMA_MODELS_DIR  host Ollama model folder to reuse instead of a volume (Linux hosts only: on
+#                      Windows, Docker Desktop reads it too slowly; see docs/guides/docker.md)
+#   API_PORT           host port of the API (default 8000)
+#   RAG_CHAT_MODEL, RAG_EMBEDDING_MODEL, RAG_DEFAULT_COLLECTION_VERSION, RAG_API_KEYS  as in .env.example
+# More RAG_ settings: add them under app.environment.
+
+name: local-rag
+
+services:
+  ollama:
+    image: ollama/ollama:0.40.22
+    volumes:
+      - ${OLLAMA_MODELS_DIR:-ollama-models}:/root/.ollama/models
+    # Never delete model files it does not know: the folder may be shared with a host Ollama.
+    environment:
+      OLLAMA_NOPRUNE: "1"
+    # Not published to the host: only the app talks to it, and a host Ollama on 11434 keeps working.
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  # Downloads the two models once; later starts find them and need no internet.
+  ollama-pull:
+    image: ollama/ollama:0.40.22
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      CHAT_MODEL: ${RAG_CHAT_MODEL:-qwen2.5:7b}
+      EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-nomic-embed-text}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - for model in "$$CHAT_MODEL" "$$EMBEDDING_MODEL"; do ollama show "$$model" >/dev/null 2>&1 || ollama pull "$$model" || exit 1; done
+    restart: "no"
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: local-rag:latest
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+    environment:
+      RAG_CHAT_MODEL: ${RAG_CHAT_MODEL:-qwen2.5:7b}
+      RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-nomic-embed-text}
+      RAG_DEFAULT_COLLECTION_VERSION: ${RAG_DEFAULT_COLLECTION_VERSION:-v2}
+      # "role:key" pairs (docs/guides/access-control.md); empty = open API.
+      RAG_API_KEYS: ${RAG_API_KEYS:-}
+    volumes:
+      - ${DOCUMENTS_DIR:-../data/documents}:/app/data/documents:ro
+      # The index lives in a volume, separate from an index built on the host.
+      - chroma:/app/data/chroma
+      # Query log (RAG_QUERY_LOG); kept when the container is replaced.
+      - logs:/app/data/logs
+    # 127.0.0.1 only. Before exposing it: set RAG_API_KEYS and put HTTPS in front.
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    restart: unless-stopped
+
+volumes:
+  ollama-models:
+  chroma:
+  logs:

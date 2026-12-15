@@ -1,0 +1,60 @@
+# Index profiles: one [indexes.<name>] table per index (setting RAG_INDEXES_FILE).
+# The name is what --version takes on the command line.
+#
+#   collection     vector store collection name (required; unique per index)
+#   chunking       chunking strategy: fixed, markdown_headings, or sections (default fixed)
+#   contextual     true = embed each chunk with its document title and section in front
+#                  (stored text unchanged; default false)
+#   sources        only these files, paths relative to the documents folder (default: all)
+#   documents_dir  documents folder of this index (default: RAG_DOCUMENTS_DIR)
+#   prompt         prompt folder name (default "default")
+#   description    free text shown by `config show`
+#
+# Changing chunking or sources changes the chunks: re-index and re-run the evaluation.
+
+[indexes.v1]
+description = "Handbook-only evaluation baseline (never picks up later documents)"
+collection = "cedar_handbook"
+chunking = "fixed"
+sources = ["travel_handbook.md"]
+
+[indexes.v2]
+description = "Handbook plus the NPS PDF"
+collection = "cedar_handbook_v2"
+chunking = "fixed"
+
+[indexes.v3]
+description = "v2 with Markdown and DOCX split at headings (chunking experiment)"
+collection = "cedar_handbook_v3"
+chunking = "markdown_headings"
+
+# --- IRS pilot corpus (README, "Results": how to rebuild it) ------------------------
+# Public IRS publications, kept outside Git: link or copy them to data/corpora/irs.
+# Category tags come from _metadata.toml in that folder.
+
+[indexes.irs_small]
+description = "IRS pilot, 3 short publications (~57 pages): quick checks and the first questions"
+collection = "irs_small"
+chunking = "fixed"
+documents_dir = "data/corpora/irs"
+sources = ["p530.pdf", "p534.pdf", "p584b.pdf"]
+
+[indexes.irs_medium]
+description = "IRS pilot, ~111 pages: irs_small plus p584 (close-topic casualty guide) and p908 (bankruptcy)"
+collection = "irs_medium"
+chunking = "fixed"
+documents_dir = "data/corpora/irs"
+sources = ["p530.pdf", "p534.pdf", "p584b.pdf", "p584.pdf", "p908.pdf"]
+
+[indexes.irs_full]
+description = "IRS pilot, the whole corpus: 40 IRS PDFs (2,398 pages) and 8 UK-government DOCX"
+collection = "irs_full"
+chunking = "fixed"
+documents_dir = "data/corpora/irs"
+
+[indexes.injection]
+description = "Prompt-injection tests: synthetic notices with instructions aimed at the model"
+collection = "injection_tests"
+documents_dir = "data/injection"
+# One chunk per section, so each injected instruction reaches the model with its fact.
+chunking = "markdown_headings"

@@ -1,0 +1,25 @@
+# Roles for the HTTP API (setting RAG_ACCESS_FILE): which chunks each role may retrieve.
+# Used only when API keys are configured: RAG_API_KEYS="role:key,role:key" in .env or the
+# environment (never in this file). Without keys the API is open and these roles are not applied.
+#
+#   filters        metadata key -> allowed values; a chunk is visible when every key matches
+#                  one of its values. Chunks without the key are hidden (default deny).
+#                  Keys: any metadata from _metadata.toml (department, category, ...), or the
+#                  built-in source (file path), page, section.
+#   all_documents  true = every chunk (instead of filters); give it only to roles that need it
+#   description    free text
+#
+# Changes take effect when the server restarts. The roles below fit the sample documents;
+# a client replaces them with its own, e.g. filters = { department = ["hr", "all"] }.
+
+[roles.admin]
+description = "All documents"
+all_documents = true
+
+[roles.travel]
+description = "Only the travel insurance handbook"
+filters = { source = ["travel_handbook.md"] }
+
+[roles.safety]
+description = "Only the NPS visitor safety leaflet"
+filters = { source = ["nps_visitor_safety.pdf"] }

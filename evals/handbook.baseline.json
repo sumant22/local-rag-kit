@@ -1,0 +1,81 @@
+{
+  "set_name": "Cedar handbook + NPS visitor safety (sample corpus)",
+  "recorded": "2026-12-15",
+  "settings": {
+    "chat_model": "ollama/qwen2.5:7b",
+    "embedding_model": "ollama/nomic-embed-text",
+    "chat_temperature": 0.0,
+    "chat_num_ctx": 2048,
+    "retrieve_k": 3,
+    "injection_guard": "strip"
+  },
+  "prompts": {
+    "v2": "default@37ba4018dcb3",
+    "v3": "default@37ba4018dcb3"
+  },
+  "retrieval": {
+    "v2": "vector",
+    "v3": "vector"
+  },
+  "questions": {
+    "E1": "59958efb8d73",
+    "E2": "85313c4324ed",
+    "E3": "281c0949b845",
+    "E4": "a94e045abfdf",
+    "E5": "f18050900080",
+    "R1": "a390667e3380",
+    "V2-3": "e6529f4e0e14",
+    "V2-4": "07247c03dfec",
+    "E6": "cddf4b46d4b1",
+    "V2-5": "51b5db874ce0",
+    "U1": "29e2825cc944",
+    "U2": "c5ad38e6273c"
+  },
+  "runs": {
+    "E1 v2 k=1": true,
+    "E2 v2 k=1": true,
+    "E3 v2 k=1": true,
+    "E4 v2 k=1": true,
+    "E5 v2 k=3": true,
+    "R1 v2 k=1": true,
+    "V2-3 v2 k=1": true,
+    "V2-4 v2 k=1": true,
+    "E6 v2 k=1": true,
+    "E6 v2 k=3": true,
+    "V2-5 v2 k=1": true,
+    "V2-5 v2 k=3": true,
+    "U1 v2 k=1": true,
+    "U1 v2 k=3": true,
+    "U2 v2 k=1": true,
+    "U2 v2 k=3": true,
+    "E1 v3 k=1": true,
+    "E2 v3 k=1": true,
+    "E3 v3 k=1": true,
+    "E4 v3 k=1": true,
+    "E5 v3 k=3": true,
+    "R1 v3 k=1": true,
+    "V2-3 v3 k=1": true,
+    "V2-4 v3 k=1": true,
+    "E6 v3 k=1": true,
+    "E6 v3 k=3": true,
+    "V2-5 v3 k=1": true,
+    "V2-5 v3 k=3": true,
+    "U1 v3 k=1": true,
+    "U1 v3 k=3": true,
+    "U2 v3 k=1": true,
+    "U2 v3 k=3": true
+  },
+  "summary": {
+    "runs": 32,
+    "passed": 32,
+    "answerable_passed": 16,
+    "answerable_runs": 16,
+    "over_refusals": 0,
+    "unsupported_declined": 16,
+    "unsupported_runs": 16,
+    "evidence_in_context": 20,
+    "evidence_retrieved": 20,
+    "evidence_total": 20,
+    "mean_seconds": 8.5
+  }
+}

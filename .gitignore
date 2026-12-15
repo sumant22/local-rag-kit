@@ -1,0 +1,40 @@
+# Python / virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets and local config (commit only the example file)
+.env
+.env.*
+!.env.example
+
+# Local models, indexes, and runtime output (rebuildable, never committed)
+models/**
+chroma_data/
+data/chroma/
+logs/
+*.log
+
+# Pilot corpora: large public document sets kept outside Git; link or copy them here
+# (README, "Results")
+data/corpora/

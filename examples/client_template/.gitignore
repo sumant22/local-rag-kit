@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+# The vector index is rebuilt from the documents; never commit it.
+data/chroma/

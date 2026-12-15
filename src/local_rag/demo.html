@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>local-rag demo</title>
+<!--
+  Demo page served by the API at "/". It calls POST /ask and POST /feedback like any client app would.
+  Self-contained on purpose (no CDN): the kit runs offline. Answers and document text are
+  inserted with textContent only, never as HTML, because documents are untrusted input.
+-->
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #deded8;
+    --accent: #2f5d8a; --accent-text: #ffffff; --warn-bg: #fff6e0; --warn-line: #e3c46f;
+    --error-bg: #fdecec; --error-line: #e39a9a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --panel: #20201f; --text: #ececea; --muted: #a2a29c; --line: #363634;
+      --accent: #7fa8d4; --accent-text: #10161d; --warn-bg: #3a3120; --warn-line: #8a7238;
+      --error-bg: #3a2020; --error-line: #8a4848;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; font-size: 0.95rem; }
+  form, .result {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px;
+  }
+  label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; }
+  textarea, select, input {
+    width: 100%; font: inherit; color: inherit; background: var(--bg);
+    border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px;
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  .row { display: flex; gap: 12px; margin-top: 14px; align-items: flex-end; flex-wrap: wrap; }
+  .row > div { flex: 1 1 200px; }
+  .row > .k { flex: 0 0 110px; }
+  button {
+    font: inherit; font-weight: 600; background: var(--accent); color: var(--accent-text);
+    border: 0; border-radius: 6px; padding: 9px 22px; cursor: pointer;
+  }
+  button:disabled { opacity: 0.6; cursor: wait; }
+  .index-note { color: var(--muted); font-size: 0.85rem; margin-top: 6px; min-height: 1.2em; }
+  .status { color: var(--muted); margin: 18px 2px 8px; min-height: 1.4em; font-size: 0.92rem; }
+  .result { margin-top: 4px; }
+  .answer { white-space: pre-wrap; margin: 0; }
+  .note {
+    background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 6px;
+    padding: 8px 12px; margin-bottom: 12px; font-size: 0.92rem;
+  }
+  .error { background: var(--error-bg); border-color: var(--error-line); }
+  h2 { font-size: 0.95rem; margin: 18px 0 6px; }
+  ol { margin: 0; padding-left: 22px; }
+  li { margin: 2px 0; }
+  .key-row { display: flex; gap: 8px; align-items: center; margin: 0 0 14px; font-size: 0.9rem; color: var(--muted); }
+  .key-row label { margin: 0; font-weight: 500; white-space: nowrap; }
+  .key-row input { max-width: 320px; padding: 5px 8px; }
+  footer { color: var(--muted); font-size: 0.85rem; margin-top: 28px; }
+  footer a { color: inherit; }
+  .feedback { display: flex; gap: 8px; align-items: center; margin-top: 16px; color: var(--muted); font-size: 0.9rem; }
+  .feedback button {
+    background: transparent; color: var(--text); border: 1px solid var(--line); padding: 4px 14px; font-weight: 500;
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ask your documents</h1>
+  <p class="sub">Answers come only from the indexed documents, with the passages they were drawn from.</p>
+
+  <div class="key-row">
+    <label for="api-key">API key</label>
+    <input id="api-key" type="password" autocomplete="off" placeholder="only if the server requires one">
+  </div>
+
+  <form id="ask-form">
+    <label for="question">Question</label>
+    <textarea id="question" required placeholder="e.g. How long must checked baggage be delayed before benefits apply?"></textarea>
+    <div class="row">
+      <div>
+        <label for="index">Index</label>
+        <select id="index"></select>
+      </div>
+      <div class="k">
+        <label for="k">Passages (k)</label>
+        <input id="k" type="number" min="1" step="1" placeholder="default">
+      </div>
+      <button id="submit" type="submit">Ask</button>
+    </div>
+    <div class="index-note" id="index-note"></div>
+  </form>
+
+  <div class="status" id="status" role="status"></div>
+
+  <section class="result" id="result" hidden aria-live="polite">
+    <div class="note" id="note" hidden></div>
+    <p class="answer" id="answer"></p>
+    <h2 id="citations-title" hidden></h2>
+    <ol id="citations"></ol>
+    <div class="feedback" id="feedback" hidden>
+      <span id="feedback-text">Was this answer helpful?</span>
+      <button type="button" id="feedback-up">Yes</button>
+      <button type="button" id="feedback-down">No</button>
+    </div>
+  </section>
+
+  <footer>
+    <span id="health">Checking the service...</span>
+    · <a href="/docs">API documentation</a>
+  </footer>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let indexes = [];
+  let queryId = null;
+
+  // Kept for this browser tab only (sessionStorage), sent as X-API-Key when set.
+  $("api-key").value = sessionStorage.getItem("apiKey") || "";
+
+  async function getJson(url, options = {}) {
+    const key = $("api-key").value.trim();
+    const headers = { ...(options.headers || {}), ...(key ? { "X-API-Key": key } : {}) };
+    const response = await fetch(url, { ...options, headers });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      // FastAPI gives "detail" as text for our errors and as a list for invalid requests.
+      const detail = Array.isArray(body.detail) ? body.detail.map((d) => d.msg).join("; ") : body.detail;
+      throw new Error(detail || `The server answered ${response.status}.`);
+    }
+    return body;
+  }
+
+  function showIndexNote() {
+    const chosen = indexes.find((index) => index.name === $("index").value);
+    $("index-note").textContent = chosen ? chosen.description : "";
+  }
+
+  async function loadIndexes() {
+    try {
+      indexes = await getJson("/indexes");
+      $("index").replaceChildren();
+      $("status").textContent = "";
+      for (const index of indexes) {
+        const option = document.createElement("option");
+        option.value = index.name;
+        option.textContent = index.default ? `${index.name} (default)` : index.name;
+        option.selected = index.default;
+        $("index").append(option);
+      }
+      showIndexNote();
+    } catch (error) {
+      $("status").textContent = `Could not load the indexes: ${error.message}`;
+    }
+  }
+
+  async function loadHealth() {
+    try {
+      const health = await getJson("/health");
+      $("health").textContent =
+        `local-rag ${health.version} · answers: ${health.chat_model} · embeddings: ${health.embedding_model}`;
+    } catch (error) {
+      $("health").textContent = `Service check failed: ${error.message}`;
+    }
+  }
+
+  function showResult(body) {
+    $("note").hidden = !body.abstained;
+    $("note").className = "note";
+    $("note").textContent = body.abstained
+      ? "The documents searched do not contain an answer. The passages below were searched, not used as evidence."
+      : "";
+    $("answer").textContent = body.answer;
+    $("citations-title").hidden = body.citations.length === 0;
+    $("citations-title").textContent = body.abstained ? "Passages searched" : "Sources";
+    $("citations").replaceChildren(
+      ...body.citations.map((citation) => {
+        const item = document.createElement("li");
+        item.textContent = citation.label;
+        return item;
+      })
+    );
+    // No query_id when the server's query log is off: then there is nowhere to store feedback.
+    queryId = body.query_id;
+    $("feedback").hidden = !queryId;
+    $("feedback-text").textContent = "Was this answer helpful?";
+    $("feedback-up").hidden = $("feedback-down").hidden = false;
+    $("result").hidden = false;
+  }
+
+  async function sendFeedback(rating) {
+    if (!queryId) return;
+    $("feedback-up").hidden = $("feedback-down").hidden = true;
+    try {
+      await getJson("/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query_id: queryId, rating }),
+      });
+      $("feedback-text").textContent = "Thank you, your feedback was recorded.";
+    } catch (error) {
+      $("feedback-text").textContent = `Feedback not recorded: ${error.message}`;
+    }
+    queryId = null;
+  }
+
+  function showError(message) {
+    $("note").hidden = false;
+    $("note").className = "note error";
+    $("note").textContent = message;
+    $("answer").textContent = "";
+    $("citations-title").hidden = true;
+    $("citations").replaceChildren();
+    $("feedback").hidden = true;
+    queryId = null;
+    $("result").hidden = false;
+  }
+
+  async function ask(event) {
+    event.preventDefault();
+    const question = $("question").value.trim();
+    if (!question) return;
+    const payload = { question, version: $("index").value || null };
+    if ($("k").value) payload.k = Number($("k").value);
+
+    $("submit").disabled = true;
+    const started = performance.now();
+    const tick = setInterval(() => {
+      $("status").textContent = `Searching and answering... ${Math.round((performance.now() - started) / 1000)} s`;
+    }, 250);
+    try {
+      const body = await getJson("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      showResult(body);
+      $("status").textContent = `Answered from index ${body.version} in ${((performance.now() - started) / 1000).toFixed(1)} s.`;
+    } catch (error) {
+      showError(error.message);
+      $("status").textContent = "";
+    } finally {
+      clearInterval(tick);
+      $("submit").disabled = false;
+    }
+  }
+
+  $("ask-form").addEventListener("submit", ask);
+  $("index").addEventListener("change", showIndexNote);
+  $("api-key").addEventListener("change", () => {
+    sessionStorage.setItem("apiKey", $("api-key").value.trim());
+    loadIndexes();
+  });
+  $("feedback-up").addEventListener("click", () => sendFeedback("up"));
+  $("feedback-down").addEventListener("click", () => sendFeedback("down"));
+  // Ctrl+Enter (Cmd+Enter on a Mac) asks without leaving the question box.
+  $("question").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) $("ask-form").requestSubmit();
+  });
+  loadIndexes();
+  loadHealth();
+</script>
+</body>
+</html>

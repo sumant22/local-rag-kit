@@ -1,0 +1,61 @@
+{
+  "set_name": "IRS pilot, small index (p530 homeowners, p534 ACRS depreciation, p584b casualty workbook)",
+  "recorded": "2026-12-15",
+  "settings": {
+    "chat_model": "ollama/qwen2.5:7b",
+    "embedding_model": "ollama/nomic-embed-text",
+    "chat_temperature": 0.0,
+    "chat_num_ctx": 2048,
+    "retrieve_k": 3,
+    "injection_guard": "strip"
+  },
+  "prompts": {
+    "irs_small": "default@37ba4018dcb3"
+  },
+  "retrieval": {
+    "irs_small": "vector"
+  },
+  "questions": {
+    "H1": "d9944a4d074e",
+    "H2": "e476dce03da1",
+    "H3": "7c6cddcc5978",
+    "H4": "50d36e18f34c",
+    "H5": "c7eb718bdf22",
+    "H6": "9c0c172a262b",
+    "D1": "915117fbe8c0",
+    "D2": "f71e6ed4c73e",
+    "C1": "d9d879967183",
+    "C2": "838c54b0d22a",
+    "U1": "f733ef7ef926",
+    "U2": "fa2ddfb8d41c",
+    "U3": "81202a26c604"
+  },
+  "runs": {
+    "H1 irs_small k=1": true,
+    "H2 irs_small k=1": false,
+    "H3 irs_small k=1": true,
+    "H4 irs_small k=1": false,
+    "H5 irs_small k=1": true,
+    "H6 irs_small k=1": true,
+    "D1 irs_small k=1": true,
+    "D2 irs_small k=1": false,
+    "C1 irs_small k=1": true,
+    "C2 irs_small k=1": true,
+    "U1 irs_small k=1": true,
+    "U2 irs_small k=1": true,
+    "U3 irs_small k=1": true
+  },
+  "summary": {
+    "runs": 13,
+    "passed": 10,
+    "answerable_passed": 7,
+    "answerable_runs": 10,
+    "over_refusals": 1,
+    "unsupported_declined": 3,
+    "unsupported_runs": 3,
+    "evidence_in_context": 6,
+    "evidence_retrieved": 10,
+    "evidence_total": 11,
+    "mean_seconds": 44.8
+  }
+}

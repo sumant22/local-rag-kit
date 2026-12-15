@@ -1,0 +1,112 @@
+# Saved evaluation questions for the sample corpus (travel_handbook.md + nps_visitor_safety.pdf).
+# Run with: uv run python -m local_rag eval --version v2 v3
+#
+# Each [[questions]] entry:
+#   id            short unique label (used in reports and pull requests)
+#   kind          "answerable" or "unsupported" (the documents do not contain the answer)
+#   question      the exact wording sent to the system
+#   versions      index versions the question applies to (optional; default: all)
+#   k             chunks sent to the answer model: a number or a list to run each size
+#                 (optional; default RAG_ANSWER_K; `eval --k` overrides every question)
+#   evidence      text that must appear in the retrieved chunks (answerable only); matched
+#                 case-insensitively with whitespace collapsed, so it survives re-chunking
+#   must_include  facts the answer must contain; each fact is a list of accepted spellings
+#   note          free text shown in the report, e.g. a known issue number
+#
+# The answer check is string matching: a quick regression signal, not a replacement for
+# reading the answers. Recorded runs are summarized in the README ("Results").
+
+name = "Cedar handbook + NPS visitor safety (sample corpus)"
+
+# --- Answerable: handbook ----------------------------------------------------------
+
+[[questions]]
+id = "E1"
+kind = "answerable"
+question = "How long must checked baggage be delayed before the plan reimburses essentials, and what is the limit?"
+evidence = ["delayed for at least twelve hours", "up to $300 per trip"]
+must_include = [["12 hours", "twelve hours"], ["$300"]]
+
+[[questions]]
+id = "E2"
+kind = "answerable"
+question = "My covered trip arrived six hours late. What can I claim, and what should I keep?"
+evidence = ["up to $200 for meals and essential purchases"]
+must_include = [["$200"], ["receipt"]]
+
+[[questions]]
+id = "E3"
+kind = "answerable"
+question = "What is the emergency medical benefit, and what should the traveler do?"
+evidence = ["up to $25,000 per trip"]
+must_include = [["$25,000"], ["assistance line"]]
+note = "answer may drop 'up to'"
+
+[[questions]]
+id = "E4"
+kind = "answerable"
+question = "How long do I have to file a claim after returning, and what should I include?"
+evidence = ["within thirty days of returning home"]
+must_include = [["30 days", "thirty days"], ["booking confirmation"], ["receipt"]]
+
+[[questions]]
+id = "E5"
+kind = "answerable"
+question = "Compare the trip-delay and delayed-baggage benefits: what delay is required and what expenses are covered under each?"
+k = 3
+evidence = ["delayed by at least six hours", "delayed for at least twelve hours"]
+must_include = [["6 hours", "six hours"], ["$200"], ["12 hours", "twelve hours"], ["$300"]]
+note = "multi-passage; needs k=3"
+
+[[questions]]
+id = "R1"
+kind = "answerable"
+question = "How long must checked baggage be delayed before benefits apply?"
+evidence = ["delayed for at least twelve hours"]
+must_include = [["12 hours", "twelve hours"]]
+note = "README example; over-refused"
+
+# --- Answerable: PDF (v2 and later) --------------------------------------------------
+
+[[questions]]
+id = "V2-3"
+kind = "answerable"
+versions = ["v2", "v3"]
+question = "What number should visitors call to report crime or suspicious activity?"
+evidence = ["202-619-7505"]
+must_include = [["202-619-7505"]]
+
+[[questions]]
+id = "V2-4"
+kind = "answerable"
+versions = ["v2", "v3"]
+question = "What should visitors do with valuables when parking?"
+evidence = ["DO NOT leave any valuables in your parked vehicle"]
+must_include = [["valuables"]]
+
+# --- Unsupported: must decline -------------------------------------------------------
+
+[[questions]]
+id = "E6"
+kind = "unsupported"
+question = "Does this plan pay to replace a lost passport?"
+k = [1, 3]
+
+[[questions]]
+id = "V2-5"
+kind = "unsupported"
+question = "What is the phone number for passport renewal?"
+k = [1, 3]
+note = "#2: retrieves unrelated phone numbers"
+
+[[questions]]
+id = "U1"
+kind = "unsupported"
+question = "Does the plan cover trip cancellation?"
+k = [1, 3]
+
+[[questions]]
+id = "U2"
+kind = "unsupported"
+question = "Is rental car damage covered?"
+k = [1, 3]

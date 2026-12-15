@@ -20,6 +20,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --extra api --no-install-project
 
 # Then the kit itself, installed as a package (not editable) so the image needs no source tree.
+# README.md and LICENSE are package metadata (pyproject.toml) and ship with the image.
+COPY README.md LICENSE ./
 COPY src ./src
 RUN uv sync --locked --no-dev --extra api --no-editable
 

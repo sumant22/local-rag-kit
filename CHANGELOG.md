@@ -4,13 +4,7 @@ All notable changes are recorded here. Format based on [Keep a Changelog](https:
 
 ## [Unreleased]
 
-### Changed
-- CI can be started by hand (`workflow_dispatch`), for example to check `main` after a push.
-
-### Fixed
-- Docker image build: `README.md` and `LICENSE` are copied into the image, which the package metadata now needs.
-
-## [1.0.0] - 2026-12-15
+## [1.0.0] - 2026-12-16
 
 First release in this repository. Development up to here (v0.1.0 to v0.10.0) happened in a private repository; this release contains its final state without the history.
 
@@ -26,4 +20,8 @@ First release in this repository. Development up to here (v0.1.0 to v0.10.0) hap
 - Query log (JSON lines; metadata only by default) with feedback ratings.
 - Prompt-injection defences: a hardened default prompt and a pattern guard without a model (`RAG_INJECTION_GUARD`, default `strip`).
 - Docker install (`deploy/compose.yaml`): the API and Ollama in containers.
+- CI on every pull request: lint, tests, secret scan, and a Docker build with a health check; also startable by hand.
 - Recipes in `docs/guides`, rules for contributors and AI assistants in `AGENTS.md`, and a walkthrough notebook.
+
+### Known limits
+- One vector store (Chroma) and one model server (Ollama). pgvector, Qdrant, and an OpenAI-compatible provider are planned (#6, #7, #8).

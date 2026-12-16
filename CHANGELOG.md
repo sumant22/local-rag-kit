@@ -22,3 +22,6 @@ First release in this repository. Development up to here (v0.1.0 to v0.10.0) hap
 - Docker install (`deploy/compose.yaml`): the API and Ollama in containers.
 - CI on every pull request: lint, tests, secret scan, and a Docker build with a health check; also startable by hand.
 - Recipes in `docs/guides`, rules for contributors and AI assistants in `AGENTS.md`, and a walkthrough notebook.
+
+### Known limits
+- One vector store (Chroma) and one model server (Ollama). pgvector, Qdrant, and an OpenAI-compatible provider are planned (#6, #7, #8).

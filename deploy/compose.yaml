@@ -16,7 +16,7 @@ name: local-rag
 
 services:
   ollama:
-    image: ollama/ollama:0.40.22
+    image: ollama/ollama:0.40.24
     volumes:
       - ${OLLAMA_MODELS_DIR:-ollama-models}:/root/.ollama/models
     # Never delete model files it does not know: the folder may be shared with a host Ollama.
@@ -32,7 +32,7 @@ services:
 
   # Downloads the two models once; later starts find them and need no internet.
   ollama-pull:
-    image: ollama/ollama:0.40.22
+    image: ollama/ollama:0.40.24
     depends_on:
       ollama:
         condition: service_healthy

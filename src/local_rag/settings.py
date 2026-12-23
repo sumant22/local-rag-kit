@@ -145,6 +145,12 @@ class Settings(BaseSettings):
     api_keys: SecretStr = SecretStr("")
     # Roles: which chunks each role may retrieve (metadata filters); see config/access.toml.
     access_file: Path = Path("config/access.toml")
+    # Input limits: refuse oversized requests before retrieval or the model runs, so one
+    # caller cannot occupy the model or overflow its context. Question length and k apply to
+    # every answer (API, CLI, eval); the request size applies to the HTTP API only.
+    max_question_chars: int = Field(default=1000, ge=1)
+    max_answer_k: int = Field(default=10, ge=1)
+    max_request_bytes: int = Field(default=65536, ge=1024)
 
     # Query log (querylog.py): "off", "metadata" (chunk IDs, sources, latency, ratings; no
     # question, answer, or comment text), or "full" (also the texts). One JSON line per query.
@@ -199,6 +205,14 @@ class Settings(BaseSettings):
         if self.chunk_overlap >= self.chunk_size:
             raise ValueError(
                 f"RAG_CHUNK_OVERLAP ({self.chunk_overlap}) must be smaller than RAG_CHUNK_SIZE ({self.chunk_size})"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _default_k_within_limit(self) -> "Settings":
+        if self.answer_k > self.max_answer_k:
+            raise ValueError(
+                f"RAG_ANSWER_K ({self.answer_k}) must not be larger than RAG_MAX_ANSWER_K ({self.max_answer_k})"
             )
         return self
 

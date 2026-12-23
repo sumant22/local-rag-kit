@@ -4,6 +4,9 @@ All notable changes are recorded here. Format based on [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Added
+- Input limits (#11): questions longer than `RAG_MAX_QUESTION_CHARS` (default 1,000 characters) and `k` above `RAG_MAX_ANSWER_K` (default 10) are refused before retrieval or the model runs, in the API (422), the CLI, and the eval; HTTP request bodies over `RAG_MAX_REQUEST_BYTES` (default 64 KB) get 413 before they are parsed. `RAG_ANSWER_K` larger than `RAG_MAX_ANSWER_K` is a configuration error.
+
 ## [1.0.0] - 2026-12-16
 
 First release in this repository. Development up to here (v0.1.0 to v0.10.0) happened in a private repository; this release contains its final state without the history.

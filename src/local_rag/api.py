@@ -12,6 +12,9 @@ Access (access.py): with RAG_API_KEYS set, /indexes, /ask, and /feedback need an
 header, and /ask searches only the chunks the key's role may see. Without keys the API is open,
 so the server listens on 127.0.0.1 by default (RAG_API_HOST). / and /health are always open.
 
+Input limits: a request body over RAG_MAX_REQUEST_BYTES is refused with 413 before it is
+parsed; a question over RAG_MAX_QUESTION_CHARS or a k over RAG_MAX_ANSWER_K with 422.
+
 Indexing stays a CLI command: it is long-running and must not be open to every caller.
 """
 
@@ -26,9 +29,10 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.security import APIKeyHeader
 from ollama import ResponseError
 from pydantic import BaseModel, Field, field_validator
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .access import Role, load_api_keys, load_roles, restrict_filters, role_for_key
-from .errors import AccessDeniedError, LocalRagError
+from .errors import AccessDeniedError, InputLimitError, LocalRagError
 from .generation import answer_with_citations
 from .indexes import load_index_profiles
 from .plugins import load_plugins
@@ -111,6 +115,56 @@ def _error(status: int, message: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"detail": message})
 
 
+class RequestSizeLimit:
+    """Refuse request bodies over `max_bytes` with 413, before the app parses them.
+
+    The body is read here, not in the app: FastAPI reports any error raised while it reads
+    a body as a generic 400. A Content-Length over the limit is refused without reading;
+    a body without one (chunked) is counted as it arrives and dropped once it is too large.
+    """
+
+    def __init__(self, app: ASGIApp, max_bytes: int) -> None:
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        declared = dict(scope["headers"]).get(b"content-length", b"")
+        if declared.isdigit() and int(declared) > self.max_bytes:
+            await self._too_large(scope, receive, send)
+            return
+        parts: list[bytes] = []
+        size = 0
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return  # the client went away; nothing to answer
+            body = message.get("body", b"")
+            size += len(body)
+            if size > self.max_bytes:
+                await self._too_large(scope, receive, send)
+                return
+            parts.append(body)
+            if not message.get("more_body", False):
+                break
+        replayed = False
+
+        async def replay() -> Message:
+            nonlocal replayed
+            if replayed:
+                return await receive()  # after the body: wait for a disconnect as usual
+            replayed = True
+            return {"type": "http.request", "body": b"".join(parts), "more_body": False}
+
+        await self.app(scope, replay, send)
+
+    async def _too_large(self, scope: Scope, receive: Receive, send: Send) -> None:
+        message = f"The request body is larger than {self.max_bytes:,} bytes (RAG_MAX_REQUEST_BYTES)."
+        await _error(413, message)(scope, receive, send)
+
+
 def create_app() -> FastAPI:
     """Build the app; settings, plugins, roles, and keys load here so a bad configuration fails at start-up."""
     settings = get_settings()
@@ -120,6 +174,7 @@ def create_app() -> FastAPI:
     if not keys:
         logger.warning("No API keys set (RAG_API_KEYS): anyone who can reach the server can query all documents.")
     app = FastAPI(title="local-rag", version=_package_version())
+    app.add_middleware(RequestSizeLimit, max_bytes=settings.max_request_bytes)
 
     # auto_error=False: a missing key is answered by caller_role, with the same message as a wrong one.
     api_key = APIKeyHeader(name=API_KEY_HEADER, auto_error=False, description="Needed when RAG_API_KEYS is set.")
@@ -136,6 +191,10 @@ def create_app() -> FastAPI:
     @app.exception_handler(AccessDeniedError)
     def access_denied(request: Request, error: AccessDeniedError) -> JSONResponse:
         return _error(403, str(error))
+
+    @app.exception_handler(InputLimitError)
+    def input_too_large(request: Request, error: InputLimitError) -> JSONResponse:
+        return _error(422, str(error))
 
     # Library errors describe what the caller asked for that cannot be done (unknown index,
     # no matching chunks, index not built), so they become 400 with the same message as the CLI.

@@ -14,7 +14,7 @@ from pathlib import Path
 from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from .errors import LocalRagError
+from .errors import InputLimitError, LocalRagError
 from .indexes import NAME, get_index
 from .injection import check_answer, remove_phrases, strip_instructions
 from .providers import get_chat_model
@@ -200,6 +200,7 @@ def answer_with_citations(
     k = settings.answer_k if k is None else k
     if k < 1:
         raise ValueError("k must be at least 1.")
+    check_input_limits(question, k)
     prompt = load_prompt(get_index(version).prompt)
     documents = retrieve_documents(question, k=k, version=version, filters=filters)
     text, flags = guarded_answer(question, documents, prompt)
@@ -210,6 +211,18 @@ def answer_with_citations(
         chunk_ids=[_chunk_id(document) for document in documents],
         injection_flags=flags,
     )
+
+
+def check_input_limits(question: str, k: int) -> None:
+    """Refuse a question or k above the configured limits, before any retrieval or model call."""
+    settings = get_settings()
+    if len(question) > settings.max_question_chars:
+        raise InputLimitError(
+            f"The question is {len(question):,} characters; the limit is {settings.max_question_chars:,} "
+            "(RAG_MAX_QUESTION_CHARS)."
+        )
+    if k > settings.max_answer_k:
+        raise InputLimitError(f"k is {k}; at most {settings.max_answer_k} passages can be sent (RAG_MAX_ANSWER_K).")
 
 
 def guarded_answer(

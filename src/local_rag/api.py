@@ -3,14 +3,15 @@
 Install with `uv sync --extra api`, start with `local-rag serve`. Endpoints:
 
     GET  /          demo page (demo.html): a question box that calls /ask
-    GET  /health    the service is up and its configuration loaded
+    GET  /health    the service is up and its configuration loaded (liveness; cheap)
+    GET  /ready     model server reachable, models installed, default index built (503 if not)
     GET  /indexes   the indexes that can be searched (from the indexes file)
     POST /ask       {question, version?, k?, filters?} -> answer, abstained, citations, query_id
     POST /feedback  {query_id, rating: "up" | "down", comment?} -> 204; stored in the query log
 
 Access (access.py): with RAG_API_KEYS set, /indexes, /ask, and /feedback need an X-API-Key
 header, and /ask searches only the chunks the key's role may see. Without keys the API is open,
-so the server listens on 127.0.0.1 by default (RAG_API_HOST). / and /health are always open.
+so the server listens on 127.0.0.1 by default (RAG_API_HOST). /, /health, and /ready are always open.
 
 Input limits: a request body over RAG_MAX_REQUEST_BYTES is refused with 413 before it is
 parsed; a question over RAG_MAX_QUESTION_CHARS or a k over RAG_MAX_ANSWER_K with 422.
@@ -22,7 +23,7 @@ import logging
 import time
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, Security
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -32,11 +33,12 @@ from pydantic import BaseModel, Field, field_validator
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .access import Role, load_api_keys, load_roles, restrict_filters, role_for_key
-from .errors import AccessDeniedError, InputLimitError, LocalRagError
+from .errors import AccessDeniedError, InputLimitError, LocalRagError, ModelTimeoutError
 from .generation import answer_with_citations
 from .indexes import load_index_profiles
 from .plugins import load_plugins
-from .querylog import Rating, log_feedback, log_query
+from .querylog import Rating, log_failure, log_feedback, log_query
+from .readiness import check_readiness
 from .settings import get_settings
 
 Filter = str | int | float | bool
@@ -104,11 +106,37 @@ class Health(BaseModel):
     embedding_model: str
 
 
+class CheckOut(BaseModel):
+    name: str
+    ok: bool
+    detail: str
+
+
+class Ready(BaseModel):
+    status: Literal["ready", "not ready"]
+    checks: list[CheckOut]
+
+
 def _package_version() -> str:
     try:
         return version("local-rag")
     except PackageNotFoundError:
         return "unknown"
+
+
+def _failure_kind(error: Exception) -> str:
+    """The kind of failure recorded in the query log for a question that got no answer."""
+    if isinstance(error, ModelTimeoutError):
+        return "model_timeout"
+    if isinstance(error, InputLimitError):
+        return "input_limit"
+    if isinstance(error, ConnectionError):
+        return "model_unreachable"
+    if isinstance(error, ResponseError):
+        return "model_missing" if error.status_code == 404 else "model_error"
+    if isinstance(error, LocalRagError):
+        return "request_error"
+    return "internal_error"
 
 
 def _error(status: int, message: str) -> JSONResponse:
@@ -192,6 +220,10 @@ def create_app() -> FastAPI:
     def access_denied(request: Request, error: AccessDeniedError) -> JSONResponse:
         return _error(403, str(error))
 
+    @app.exception_handler(ModelTimeoutError)
+    def model_timeout(request: Request, error: ModelTimeoutError) -> JSONResponse:
+        return _error(504, str(error))
+
     @app.exception_handler(InputLimitError)
     def input_too_large(request: Request, error: InputLimitError) -> JSONResponse:
         return _error(422, str(error))
@@ -229,6 +261,18 @@ def create_app() -> FastAPI:
             embedding_model=settings.embedding_model,
         )
 
+    # Open like /health: load balancers and Docker probe it without a key. It names models and
+    # the default index, which /health already reveals, but no documents.
+    @app.get("/ready", responses={503: {"model": Ready, "description": "Not ready; see the failed checks."}})
+    def ready(response: Response) -> Ready:
+        readiness = check_readiness()
+        if not readiness.ready:
+            response.status_code = 503
+        return Ready(
+            status="ready" if readiness.ready else "not ready",
+            checks=[CheckOut(name=c.name, ok=c.ok, detail=c.detail) for c in readiness.checks],
+        )
+
     @app.get("/indexes", dependencies=[Depends(caller_role)])
     def indexes() -> list[IndexOut]:
         default = get_settings().default_collection_version
@@ -246,7 +290,20 @@ def create_app() -> FastAPI:
         # The role's filters always apply at retrieval; the caller's can only narrow them.
         filters = request.filters if role is None or role.all_documents else restrict_filters(request.filters, role)
         started = time.perf_counter()
-        answer = answer_with_citations(request.question, version=chosen, k=k, filters=filters)
+        try:
+            answer = answer_with_citations(request.question, version=chosen, k=k, filters=filters)
+        except Exception as error:
+            log_failure(
+                interface="api",
+                role=role.name if role else None,
+                version=chosen,
+                k=k,
+                filters=request.filters,
+                question=request.question,
+                error=_failure_kind(error),
+                latency_s=time.perf_counter() - started,
+            )
+            raise
         query_id = log_query(
             interface="api",
             role=role.name if role else None,

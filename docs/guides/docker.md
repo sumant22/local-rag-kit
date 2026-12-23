@@ -14,6 +14,7 @@ Open http://127.0.0.1:8000. Any CLI command works the same way: `docker compose 
 - Stop: `docker compose -f deploy/compose.yaml stop` (or `down`; both keep the models and the index, which live in the volumes `local-rag_ollama-models` and `local-rag_chroma`).
 - After `git pull` or a new release: `up -d --build` again; re-run `index` if the release notes say so.
 - Logs: `docker compose -f deploy/compose.yaml logs -f app` (or `ollama`).
+- Health: `docker compose -f deploy/compose.yaml ps` shows `app` as healthy only when it can answer (`/ready`: model server, models, and default index). Right after the first `up` it stays unhealthy until the `index` run; `docker compose -f deploy/compose.yaml run --rm app local-rag check` lists what is missing. The image's own check, used when it runs without compose, only tests that the server is up (`/health`).
 
 ## Settings
 

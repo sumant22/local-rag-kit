@@ -14,6 +14,7 @@ Read settings with `get_settings()`; values are loaded once per process.
 """
 
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -86,6 +87,15 @@ class Settings(BaseSettings):
     embedding_model: str = "nomic-embed-text"
     chat_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
     chat_num_ctx: int = Field(default=2048, ge=256)
+    # Model calls: seconds before a call to the model server is given up (the first answer
+    # after a model loads takes longest), and retries after a connection error. A timeout is
+    # not retried: a slow model would only make the caller wait twice as long.
+    model_timeout: float = Field(default=120.0, gt=0)
+    model_retries: int = Field(default=1, ge=0, le=3)
+    # How long Ollama keeps a model in memory after a call: "" = Ollama's default (5 minutes),
+    # or seconds / "30m" / "2h", or "-1" until Ollama stops. Longer avoids the slow first
+    # answer after an idle period, but keeps the model's memory (about 5 GB for 7B) in use.
+    ollama_keep_alive: str = ""
 
     # Chunking: character counts, not model tokens. Changing these changes chunk
     # boundaries and IDs, so re-index and re-run the evaluation afterwards.
@@ -199,6 +209,24 @@ class Settings(BaseSettings):
         if url is None or not url.strip():
             return None
         return url.strip()
+
+    @field_validator("ollama_keep_alive")
+    @classmethod
+    def _keep_alive_format(cls, value: str) -> str:
+        value = value.strip()
+        if value and not re.fullmatch(r"-1|\d+[smh]?", value):
+            raise ValueError(f"'{value}' is not a duration: use seconds (300), 30m, 2h, or -1 (keep loaded)")
+        return value
+
+    @property
+    def ollama_keep_alive_seconds(self) -> int | None:
+        """The keep-alive in seconds as Ollama expects it; None = Ollama's default."""
+        if not self.ollama_keep_alive:
+            return None
+        if self.ollama_keep_alive == "-1":
+            return -1
+        number, unit = re.fullmatch(r"(\d+)([smh]?)", self.ollama_keep_alive).groups()
+        return int(number) * {"": 1, "s": 1, "m": 60, "h": 3600}[unit]
 
     @model_validator(mode="after")
     def _overlap_smaller_than_size(self) -> "Settings":

@@ -60,7 +60,7 @@ jobs:
           done
 
   # Docker install: the image builds, starts, and serves without Ollama (/health and
-  # the demo page need no model), and the compose file is valid.
+  # the demo page need no model, /ready reports the missing model server), and the compose file is valid.
   docker:
     runs-on: ubuntu-latest
     steps:
@@ -81,4 +81,6 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/health && break; sleep 1; done
           curl -sf http://127.0.0.1:8000/health | grep -q '"status":"ok"'
           curl -sf http://127.0.0.1:8000/ | grep -q 'Ask your documents'
+          test "$(curl -s -o ready.json -w '%{http_code}' http://127.0.0.1:8000/ready)" = 503
+          grep -q '"name":"model_server","ok":false' ready.json
           docker logs rag

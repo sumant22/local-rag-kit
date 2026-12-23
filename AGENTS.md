@@ -47,11 +47,13 @@ src/local_rag/
   chunkers/          one module per strategy (fixed.py, markdown_headings.py, by_section.py); registry: register_chunker();
                      sections.py labels every chunk with its section, whatever the strategy
   providers/         the only place that builds models or stores, one module per vendor: ollama.py, chroma.py,
-                     fastembed.py (optional reranker, extra `rerank`)
+                     fastembed.py (optional reranker, extra `rerank`); model calls get a timeout and a
+                     retry after connection errors here, so callers never see vendor errors for them
   ingestion.py       load_documents() and index_documents(): hashes, incremental updates, batching
   retrieval/         retrieve_documents(), filters, embedding check; methods vector, keyword (BM25), hybrid;
                      registry: register_retriever(); optional reranking (RAG_RERANKER)
   injection.py       prompt-injection guard without a model (RAG_INJECTION_GUARD)
+  readiness.py       can it answer now? model server, models, default index (/ready, `check`)
   generation.py      loads prompt sets, answers, and cites passages (answer_with_citations, answer_question)
   prompts/default/   built-in prompt set: system.md, user.md, prompt.toml (data, no code)
   evaluation.py      saved question sets, scoring, and the baseline gate (eval command)
@@ -101,10 +103,11 @@ Each part may import only the parts listed (enforced by `tests/test_architecture
 | `retrieval` | `errors`, `settings`, `providers`, `indexes` |
 | `injection` | `errors`, `settings` |
 | `generation` | `errors`, `settings`, `providers`, `retrieval`, `indexes`, `injection` |
+| `readiness` | `errors`, `settings`, `providers`, `indexes`, `retrieval` |
 | `evaluation` | `errors`, `settings`, `generation`, `retrieval`, `indexes` |
 | `querylog`, `access` | `errors`, `settings` |
 | `cli` | everything except `providers` directly (`loaders` only to list them in `config show`; `api` only inside `serve`, so the CLI works without the `api` extra) |
-| `api` | `errors`, `settings`, `generation`, `indexes`, `plugins`, `querylog`, `access` |
+| `api` | `errors`, `settings`, `generation`, `indexes`, `plugins`, `querylog`, `access`, `readiness` |
 | `__init__` | everything (re-exports the public API) |
 
 Vendor SDKs (`langchain_ollama`, `langchain_chroma`, `chromadb`, `ollama`) are used only in `providers/` (exception: `cli` and `api` map Ollama's `ResponseError` to a message). No module inside the package imports the public `local_rag` API. A new part needs a row in this table; change a rule only on purpose and say why in the pull request.

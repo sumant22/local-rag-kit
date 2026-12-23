@@ -28,6 +28,7 @@ from .ingestion import IndexReport, index_documents, load_documents
 from .loaders import loaders
 from .plugins import load_plugins
 from .querylog import log_query
+from .readiness import check_readiness
 from .retrieval import parse_filters, retrieval_methods, retrieve_documents
 from .settings import Settings, get_settings
 
@@ -437,6 +438,9 @@ def build_parser(settings: Settings) -> argparse.ArgumentParser:
     serve.add_argument(
         "--port", type=positive_int, default=settings.api_port, help=f"port (default: {settings.api_port})"
     )
+    commands.add_parser(
+        "check", help="check that the model server, the models, and the default index are ready (exit 1 if not)"
+    )
     config = commands.add_parser("config", help="show the active configuration")
     config.add_argument("action", choices=["show"], help="show settings, indexes, prompts, loaders, providers")
     return parser
@@ -497,6 +501,16 @@ def main() -> None:
         raise
 
 
+def show_readiness() -> None:
+    readiness = check_readiness()
+    for check in readiness.checks:
+        print(f"{'OK  ' if check.ok else 'FAIL'}  {check.name:<13} {check.detail}")
+    if not readiness.ready:
+        sys.stdout.flush()  # the lines above first, also when output is piped
+        sys.exit("Not ready: fix the FAIL lines above.")
+    print("Ready.")
+
+
 def run_command(args: argparse.Namespace) -> None:
     if args.command == "inspect":
         inspect_documents(args.chunking)
@@ -522,5 +536,7 @@ def run_command(args: argparse.Namespace) -> None:
         evaluate(args.set, args.version, args.k, args.id, args.output, args.baseline, args.record_baseline)
     elif args.command == "serve":
         serve(args.host, args.port)
+    elif args.command == "check":
+        show_readiness()
     elif args.command == "config":
         show_config(get_settings())

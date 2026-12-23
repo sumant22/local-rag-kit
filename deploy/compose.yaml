@@ -65,6 +65,14 @@ services:
       - chroma:/app/data/chroma
       # Query log (RAG_QUERY_LOG); kept when the container is replaced.
       - logs:/app/data/logs
+    # Healthy only when it can answer: model server, models, and default index (/ready), not
+    # merely running (/health, the image's own check). Until the first index run it stays unhealthy.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=8)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
     # 127.0.0.1 only. Before exposing it: set RAG_API_KEYS and put HTTPS in front.
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"

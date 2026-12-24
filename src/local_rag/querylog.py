@@ -3,9 +3,10 @@
 What is stored is set by RAG_QUERY_LOG:
 
     off       nothing
-    metadata  (default) when, which API role, index, k, filters, retrieved chunk IDs, cited sources,
-              abstained, latency, the kind of failure of a question that got no answer (`error`),
-              and the rating of feedback; no question, answer, or comment text
+    metadata  (default) when, which API role and user (personal keys only), index, k, filters,
+              retrieved chunk IDs, cited sources, abstained, latency, the kind of failure of a
+              question that got no answer (`error`), and the rating of feedback; no question,
+              answer, or comment text. A user name is personal data: plan the log's retention.
     full      metadata plus the question, the answer, and feedback comments
 
 The file is RAG_QUERY_LOG_FILE (default data/logs/queries.jsonl), appended to and never
@@ -34,6 +35,7 @@ def log_query(
     *,
     interface: str,
     role: str | None = None,
+    user: str | None = None,
     version: str,
     k: int,
     filters: dict | None,
@@ -70,6 +72,8 @@ def log_query(
         "injection_flagged": bool(injection_flags),
         "latency_s": round(latency_s, 3),
     }
+    if user:  # personal keys only; shared role keys and the CLI have no user name
+        record["user"] = user
     if mode == "full":
         record["question"] = question
         record["answer"] = answer
@@ -81,6 +85,7 @@ def log_failure(
     *,
     interface: str,
     role: str | None = None,
+    user: str | None = None,
     version: str,
     k: int,
     filters: dict | None,
@@ -107,17 +112,21 @@ def log_failure(
         "error": error,
         "latency_s": round(latency_s, 3),
     }
+    if user:  # personal keys only; shared role keys and the CLI have no user name
+        record["user"] = user
     if mode == "full":
         record["question"] = question
     _append(record)
 
 
-def log_feedback(query_id: str, rating: Rating, comment: str | None = None) -> None:
+def log_feedback(query_id: str, rating: Rating, comment: str | None = None, user: str | None = None) -> None:
     """Record a rating for an earlier query; the comment is kept only in "full" mode."""
     mode = get_settings().query_log
     if mode == "off":
         raise LocalRagError("Query logging is off (RAG_QUERY_LOG=off), so feedback is not recorded.")
     record = {"type": "feedback", "query_id": query_id, "time": _now(), "rating": rating}
+    if user:  # personal keys only; shared role keys and the CLI have no user name
+        record["user"] = user
     if mode == "full" and comment:
         record["comment"] = comment
     if not _append(record):

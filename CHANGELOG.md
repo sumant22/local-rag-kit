@@ -8,6 +8,11 @@ All notable changes are recorded here. Format based on [Keep a Changelog](https:
 - Input limits (#11): questions longer than `RAG_MAX_QUESTION_CHARS` (default 1,000 characters) and `k` above `RAG_MAX_ANSWER_K` (default 10) are refused before retrieval or the model runs, in the API (422), the CLI, and the eval; HTTP request bodies over `RAG_MAX_REQUEST_BYTES` (default 64 KB) get 413 before they are parsed. `RAG_ANSWER_K` larger than `RAG_MAX_ANSWER_K` is a configuration error.
 - Model failure handling (#12): `GET /ready` and a `check` command report whether the model server answers, both models are installed, and the default index is built (503 with the failed checks); Docker Compose marks the app healthy only when ready. Model calls time out after `RAG_MODEL_TIMEOUT` seconds (default 120; API 504) and retry connection errors `RAG_MODEL_RETRIES` times (default 1); `RAG_OLLAMA_KEEP_ALIVE` sets how long Ollama keeps a model loaded. Failed questions are recorded in the query log with an `error` kind.
 
+- Personal API keys (#13): `local-rag keys add <name> --role <role>` creates a key per person (shown once; only its SHA-256 hash is stored, in the git-ignored `RAG_API_USERS_FILE`, default `data/api_users.toml`), `keys list` and `keys revoke` manage them, and the running server rereads the file, so revoking needs no restart. The query log and feedback lines name the user (`user`, personal keys only). Shared role keys in `RAG_API_KEYS` keep working unchanged.
+
+### Fixed
+- Docker: the image now creates `data/logs` (and the new `data/users`), so the named volumes belong to the app user; before, a fresh `logs` volume could be root-owned and the query log not written.
+
 ### Changed
 - `get_chat_model()` and `get_embeddings()` return the provider's model wrapped with the timeout and retry rules (`GuardedChatModel`, `GuardedEmbeddings`); code that only calls `invoke`, `embed_query`, or `embed_documents` is unaffected.
 

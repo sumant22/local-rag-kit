@@ -57,14 +57,18 @@ services:
       RAG_CHAT_MODEL: ${RAG_CHAT_MODEL:-qwen2.5:7b}
       RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-nomic-embed-text}
       RAG_DEFAULT_COLLECTION_VERSION: ${RAG_DEFAULT_COLLECTION_VERSION:-v2}
-      # "role:key" pairs (docs/guides/access-control.md); empty = open API.
+      # "role:key" pairs (docs/guides/access-control.md); empty and no users = open API.
       RAG_API_KEYS: ${RAG_API_KEYS:-}
+      # Personal keys: `docker compose -f deploy/compose.yaml run --rm app local-rag keys add <name> --role <role>`
+      RAG_API_USERS_FILE: /app/data/users/api_users.toml
     volumes:
       - ${DOCUMENTS_DIR:-../data/documents}:/app/data/documents:ro
       # The index lives in a volume, separate from an index built on the host.
       - chroma:/app/data/chroma
       # Query log (RAG_QUERY_LOG); kept when the container is replaced.
       - logs:/app/data/logs
+      # Personal API keys (hashes); shared by `run --rm app local-rag keys ...` and the server.
+      - users:/app/data/users
     # Healthy only when it can answer: model server, models, and default index (/ready), not
     # merely running (/health, the image's own check). Until the first index run it stays unhealthy.
     healthcheck:
@@ -82,3 +86,4 @@ volumes:
   ollama-models:
   chroma:
   logs:
+  users:

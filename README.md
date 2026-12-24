@@ -66,6 +66,7 @@ uv run python -m local_rag ask --version v2 "Where should I keep valuables in my
 uv run python -m local_rag retrieve --version v2 "Where should I keep valuables in my car?"  # the passages search finds, no answer
 uv run python -m local_rag config show                           # every active setting, index, prompt, loader
 uv run python -m local_rag check                                 # model server, models, default index: ready?
+uv run python -m local_rag keys add anita --role travel          # a personal API key (shown once); keys list / revoke
 ```
 
 The samples in `data/documents/` are a fictional travel-insurance handbook and a public National Park Service PDF. `start-ollama.ps1` takes the model folder from `-ModelsDir`, else `OLLAMA_MODELS`, else Ollama's default, and stops with a clear message if port 11434 is already taken.
@@ -171,7 +172,8 @@ The most used ones:
 | `RAG_PDF_STRIP_HEADERS` | `true` | remove PDF running headers and footers |
 | `RAG_PROMPTS_DIR` | none | folder with your own prompt sets |
 | `RAG_PLUGINS` | none | client plugin modules to import |
-| `RAG_API_KEYS` | none | `role:key,...`; when set, the API needs a key |
+| `RAG_API_KEYS` | none | shared role keys `role:key,...`; with these or any user, the API needs a key |
+| `RAG_API_USERS_FILE` | `data/api_users.toml` | personal keys (hashed), managed with `keys add/list/revoke` |
 | `RAG_MAX_QUESTION_CHARS` / `RAG_MAX_ANSWER_K` / `RAG_MAX_REQUEST_BYTES` | `1000` / `10` / `65536` | input limits: longest question, most passages per answer, largest API request body |
 | `RAG_QUERY_LOG` | `metadata` | `metadata`, `full` (also question and answer text), or `off` |
 | `RAG_INJECTION_GUARD` | `strip` | `strip`, `remove`, `flag`, or `off` |
@@ -252,7 +254,7 @@ Configuration first, then a plugin, then the kit itself.
 ## Security
 
 - **Network:** the API listens on 127.0.0.1 by default. Without API keys it is open to anyone who can reach it (the server warns at start). Before opening it to a network, set `RAG_API_KEYS` and put HTTPS (a reverse proxy) in front.
-- **API keys and roles:** `RAG_API_KEYS=role:key,role:key` (keys at least 20 characters, sent in the `X-API-Key` header). Each role in [config/access.toml](config/access.toml) is a set of metadata filters, for example `filters = { department = ["hr", "all"] }`; a key searches only matching chunks, chunks without that metadata are hidden, and request filters can narrow a role but not widen it. Full access must be explicit (`all_documents = true`). This is document-level filtering by metadata you assign, not per-user permissions from a directory.
+- **API keys and roles:** one key per person with `local-rag keys add <name> --role <role>` (stored only as a hash in the git-ignored `data/api_users.toml`; `keys revoke` takes effect without a restart, and the query log names the user), or shared role keys in `RAG_API_KEYS=role:key,role:key` (at least 20 characters). Keys are sent in the `X-API-Key` header. Each role in [config/access.toml](config/access.toml) is a set of metadata filters, for example `filters = { department = ["hr", "all"] }`; a key searches only matching chunks, chunks without that metadata are hidden, and request filters can narrow a role but not widen it. Full access must be explicit (`all_documents = true`). This is document-level filtering by metadata you assign, not per-user permissions from a directory.
 - **Input limits:** questions over `RAG_MAX_QUESTION_CHARS` (1,000 characters), `k` over `RAG_MAX_ANSWER_K` (10), and API request bodies over `RAG_MAX_REQUEST_BYTES` (64 KB) are refused before retrieval or the model runs, so one oversized request cannot occupy the model. There is no rate limit yet (#14): until then, limit request rates in the reverse proxy.
 - **Prompt injection:** retrieved documents are untrusted input. The default prompt puts excerpts in tags and tells the model that only the system message gives instructions. The guard (`RAG_INJECTION_GUARD=strip`) finds passages addressed to the model ("ignore previous instructions", "note to the AI assistant", ...; patterns in `RAG_INJECTION_PATTERNS`), hides them from the model, and reports answer text copied from them (`injection_flags`). It catches known phrasings, not reworded attacks: index only documents from sources you trust.
 - **Query log:** `data/logs/queries.jsonl` records time, index, filters, retrieved chunk IDs, sources, latency, and ratings, but **no question or answer text** unless `RAG_QUERY_LOG=full`. It is never rotated or deleted by the kit; plan retention.

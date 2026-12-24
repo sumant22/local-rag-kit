@@ -28,6 +28,10 @@ Thumbs.db
 .env.*
 !.env.example
 
+# Personal API keys (hashes), written by `local-rag keys`
+data/api_users.toml
+data/api_users.toml.tmp
+
 # Local models, indexes, and runtime output (rebuildable, never committed)
 models/**
 chroma_data/

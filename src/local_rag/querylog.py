@@ -4,7 +4,8 @@ What is stored is set by RAG_QUERY_LOG:
 
     off       nothing
     metadata  (default) when, which API role, index, k, filters, retrieved chunk IDs, cited sources,
-              abstained, latency, and the rating of feedback; no question, answer, or comment text
+              abstained, latency, the kind of failure of a question that got no answer (`error`),
+              and the rating of feedback; no question, answer, or comment text
     full      metadata plus the question, the answer, and feedback comments
 
 The file is RAG_QUERY_LOG_FILE (default data/logs/queries.jsonl), appended to and never
@@ -74,6 +75,41 @@ def log_query(
         record["answer"] = answer
         record["injection_flags"] = list(injection_flags)
     return query_id if _append(record) else None
+
+
+def log_failure(
+    *,
+    interface: str,
+    role: str | None = None,
+    version: str,
+    k: int,
+    filters: dict | None,
+    question: str,
+    error: str,
+    latency_s: float,
+) -> None:
+    """Record a question that got no answer, with the kind of failure (e.g. model_timeout).
+
+    Same line type as an answered question, with `error` set, so one reader counts both.
+    """
+    mode = get_settings().query_log
+    if mode == "off":
+        return
+    record = {
+        "type": "query",
+        "id": uuid.uuid4().hex,
+        "time": _now(),
+        "interface": interface,
+        "role": role,
+        "version": version,
+        "k": k,
+        "filters": filters or {},
+        "error": error,
+        "latency_s": round(latency_s, 3),
+    }
+    if mode == "full":
+        record["question"] = question
+    _append(record)
 
 
 def log_feedback(query_id: str, rating: Rating, comment: str | None = None) -> None:

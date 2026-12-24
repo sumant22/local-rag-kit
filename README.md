@@ -65,6 +65,7 @@ uv run python -m local_rag ask --version v2 --k 3 "Compare the trip-delay and de
 uv run python -m local_rag ask --version v2 "Where should I keep valuables in my car?"   # answered from the PDF, cited by page
 uv run python -m local_rag retrieve --version v2 "Where should I keep valuables in my car?"  # the passages search finds, no answer
 uv run python -m local_rag config show                           # every active setting, index, prompt, loader
+uv run python -m local_rag check                                 # model server, models, default index: ready?
 ```
 
 The samples in `data/documents/` are a fictional travel-insurance handbook and a public National Park Service PDF. `start-ollama.ps1` takes the model folder from `-ModelsDir`, else `OLLAMA_MODELS`, else Ollama's default, and stops with a clear message if port 11434 is already taken.
@@ -160,6 +161,8 @@ The most used ones:
 | `RAG_DOCUMENTS_DIR` | `data/documents` | folder to index (indexes can set their own) |
 | `RAG_CHAT_MODEL` / `RAG_EMBEDDING_MODEL` | `qwen2.5:7b` / `nomic-embed-text` | Ollama model names |
 | `RAG_OLLAMA_BASE_URL` | Ollama's default | another Ollama server |
+| `RAG_MODEL_TIMEOUT` / `RAG_MODEL_RETRIES` | `120` / `1` | seconds before a model call is given up; retries after a connection error |
+| `RAG_OLLAMA_KEEP_ALIVE` | Ollama's (5 min) | how long a model stays loaded after a call, e.g. `30m`, `-1` |
 | `RAG_CHUNK_SIZE` / `RAG_CHUNK_OVERLAP` | `500` / `80` | characters per chunk (re-index after a change) |
 | `RAG_RETRIEVE_K` / `RAG_ANSWER_K` | `3` / `1` | chunks shown by `retrieve` / sent to the model by `ask` |
 | `RAG_DEFAULT_COLLECTION_VERSION` | `v2` | index used when `--version` is omitted |
@@ -187,7 +190,8 @@ Open http://127.0.0.1:8000 for the demo page: ask a question, pick an index, see
 | Endpoint | What it does |
 |---|---|
 | `GET /` | the demo page |
-| `GET /health` | status, version, and model names |
+| `GET /health` | status, version, and model names (the server is up) |
+| `GET /ready` | the model server answers, both models are installed, the default index is built; 503 with the failed checks if not |
 | `GET /indexes` | the configured indexes |
 | `POST /ask` | `{"question", "version"?, "k"?, "filters"?}` -> `answer`, `abstained`, `citations` (source, page, section), `query_id`, `injection_flags` |
 | `POST /feedback` | `{"query_id", "rating": "up" or "down", "comment"?}` -> 204 |
@@ -197,7 +201,7 @@ Invoke-RestMethod -Method Post http://127.0.0.1:8000/ask -ContentType applicatio
   -Body '{"question": "How long must checked baggage be delayed before benefits apply?", "version": "v2"}'
 ```
 
-Errors return `{"detail": "..."}`: 400 for requests the pipeline cannot serve (unknown index, index not built), 401 for a missing or unknown key, 403 for a filter outside the key's role, 413 for a request body over `RAG_MAX_REQUEST_BYTES`, 422 for a malformed request or a question or `k` over its limit (`RAG_MAX_QUESTION_CHARS`, `RAG_MAX_ANSWER_K`), 503 when Ollama is unreachable or a model is missing. Indexing stays a CLI command. API keys and roles: [Security](#security).
+Errors return `{"detail": "..."}`: 400 for requests the pipeline cannot serve (unknown index, index not built), 401 for a missing or unknown key, 403 for a filter outside the key's role, 413 for a request body over `RAG_MAX_REQUEST_BYTES`, 422 for a malformed request or a question or `k` over its limit (`RAG_MAX_QUESTION_CHARS`, `RAG_MAX_ANSWER_K`), 503 when Ollama is unreachable or a model is missing, 504 when the model does not answer within `RAG_MODEL_TIMEOUT`. A connection error is retried once before it is reported; a failed question is recorded in the query log with the kind of failure. Indexing stays a CLI command. API keys and roles: [Security](#security).
 
 ## Docker
 
@@ -338,6 +342,8 @@ uv run python -m local_rag eval --set evals/irs_small.toml --version irs_small -
 
 ## Troubleshooting
 
+**First step for any problem:** `uv run python -m local_rag check` says whether the model server answers, whether both models are installed, and whether the default index is built, with what to do for each failure.
+
 **Port 11434 is in use / bind error:** only one Ollama server can run. The desktop app may already run one; quit it from the system tray (or `taskkill /F /IM "ollama app.exe" /T`), check with `netstat -ano | Select-String ':11434'`, then start `.\start-ollama.ps1` once.
 
 **Model not found (404) or `ollama list` is empty:** the server is reachable but looks at another model folder. Check `Invoke-RestMethod http://127.0.0.1:11434/api/tags`, set `OLLAMA_MODELS` as a user environment variable to the folder you downloaded into (so the app and the script agree), restart the server, or pull the models again.
@@ -354,6 +360,8 @@ Set-Content -Encoding utf8 "$env:APPDATA\uv\uv.toml" 'python-preference = "syste
 ```
 
 Run tests with `uv run python -m pytest` if the `pytest.exe` launcher is blocked. Smart App Control can also block the Go toolchain that pre-commit uses for gitleaks: `$env:SKIP='gitleaks'; uv run pre-commit run --all-files` (CI still runs the secret scan). It can also block a newly released package's DLL (seen with `grpcio`, which Chroma imports): in a client project, which resolves its own versions, pin the version from the kit's `uv.lock`, for example `uv add "grpcio==1.85.1"`.
+
+**Error 504 or "did not answer within 120 s":** the model is overloaded or still loading (the first answer after an idle period loads it again). Try again; on a slow machine raise `RAG_MODEL_TIMEOUT`, and set `RAG_OLLAMA_KEEP_ALIVE=30m` so the model stays loaded between questions.
 
 **Changed the embedding model or chunk size and `ask` refuses the index:** run the `index --version <name>` command it prints; incompatible indexes are rebuilt, not queried.
 

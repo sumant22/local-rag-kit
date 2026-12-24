@@ -59,7 +59,8 @@ src/local_rag/
   evaluation.py      saved question sets, scoring, and the baseline gate (eval command)
   plugins.py         imports client plugins named in RAG_PLUGINS
   contracts.py       check_loader() / check_chunker(): rules every registered part must keep
-  access.py          roles (config/access.toml) as metadata filters; API keys -> roles
+  access.py          roles (config/access.toml) as metadata filters; API keys -> callers (shared role keys,
+                     personal keys from the users file managed by `keys`)
   querylog.py        query log: one JSON line per answer and per feedback rating
   cli.py             command-line interface; the reference way to run the pipeline
   api.py             HTTP API (FastAPI, optional extra `api`), started by `serve`

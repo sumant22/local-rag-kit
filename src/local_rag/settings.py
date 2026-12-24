@@ -155,6 +155,9 @@ class Settings(BaseSettings):
     api_keys: SecretStr = SecretStr("")
     # Roles: which chunks each role may retrieve (metadata filters); see config/access.toml.
     access_file: Path = Path("config/access.toml")
+    # Personal API keys (name, role, SHA-256 of the key), managed with `local-rag keys`. Keep it
+    # out of Git (it is in .gitignore); the server rereads it when it changes.
+    api_users_file: Path = Path("data/api_users.toml")
     # Input limits: refuse oversized requests before retrieval or the model runs, so one
     # caller cannot occupy the model or overflow its context. Question length and k apply to
     # every answer (API, CLI, eval); the request size applies to the HTTP API only.
@@ -195,7 +198,14 @@ class Settings(BaseSettings):
     ]
 
     @field_validator(
-        "documents_dir", "chroma_dir", "eval_set", "indexes_file", "prompts_dir", "query_log_file", "access_file"
+        "documents_dir",
+        "chroma_dir",
+        "eval_set",
+        "indexes_file",
+        "prompts_dir",
+        "query_log_file",
+        "access_file",
+        "api_users_file",
     )
     @classmethod
     def _resolve_against_project_root(cls, path: Path | None) -> Path | None:

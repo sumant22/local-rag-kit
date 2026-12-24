@@ -5,6 +5,7 @@ from pathlib import Path
 
 from ollama import ResponseError
 
+from .access import add_user, load_users, revoke_user
 from .chunkers import chunking_strategies, split_documents
 from .errors import LocalRagError
 from .evaluation import (
@@ -438,6 +439,14 @@ def build_parser(settings: Settings) -> argparse.ArgumentParser:
     serve.add_argument(
         "--port", type=positive_int, default=settings.api_port, help=f"port (default: {settings.api_port})"
     )
+    keys = commands.add_parser("keys", help="personal API keys: add, list, or revoke users (RAG_API_USERS_FILE)")
+    key_actions = keys.add_subparsers(dest="action", required=True)
+    add = key_actions.add_parser("add", help="add a user with a new key (shown once)")
+    add.add_argument("name", help="user name: letters, digits, and . _ @ -")
+    add.add_argument("--role", required=True, help="role from the access file (config/access.toml)")
+    key_actions.add_parser("list", help="list users and their roles (never the keys)")
+    revoke = key_actions.add_parser("revoke", help="remove a user; their key stops working without a restart")
+    revoke.add_argument("name")
     commands.add_parser(
         "check", help="check that the model server, the models, and the default index are ready (exit 1 if not)"
     )
@@ -501,6 +510,26 @@ def main() -> None:
         raise
 
 
+def manage_keys(args: argparse.Namespace) -> None:
+    path = get_settings().api_users_file
+    if args.action == "add":
+        key = add_user(args.name, args.role)
+        print(f"Added user '{args.name}' (role {args.role}) to {path}.")
+        print(f"Their API key, shown only now:\n\n    {key}\n")
+        print(
+            "Give it to them over a safe channel; it cannot be shown again. A running server accepts it within seconds."
+        )
+    elif args.action == "list":
+        users = load_users()
+        if not users:
+            print(f"No users in {path}. Add one with: keys add <name> --role <role>")
+        for user in sorted(users.values(), key=lambda user: user.name):
+            print(f"  {user.name:<24} role {user.role:<16} added {user.created}")
+    elif args.action == "revoke":
+        revoke_user(args.name)
+        print(f"Revoked '{args.name}': a running server refuses their key within seconds.")
+
+
 def show_readiness() -> None:
     readiness = check_readiness()
     for check in readiness.checks:
@@ -538,5 +567,7 @@ def run_command(args: argparse.Namespace) -> None:
         serve(args.host, args.port)
     elif args.command == "check":
         show_readiness()
+    elif args.command == "keys":
+        manage_keys(args)
     elif args.command == "config":
         show_config(get_settings())

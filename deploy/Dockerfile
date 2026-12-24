@@ -38,7 +38,7 @@ ENV RAG_PROJECT_ROOT=/app \
     RAG_OLLAMA_BASE_URL=http://ollama:11434
 
 RUN useradd --create-home --uid 10001 rag \
-    && mkdir -p /app/data/documents /app/data/chroma \
+    && mkdir -p /app/data/documents /app/data/chroma /app/data/logs /app/data/users \
     && chown -R rag /app/data
 USER rag
 

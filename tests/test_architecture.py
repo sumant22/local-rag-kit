@@ -30,6 +30,7 @@ ALLOWED: dict[str, set[str]] = {
     "readiness": {"errors", "settings", "providers", "indexes", "retrieval"},
     "evaluation": {"errors", "settings", "generation", "retrieval", "indexes"},
     "cli": {
+        "access",
         "errors",
         "settings",
         "loaders",
